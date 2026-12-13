@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arena das Maldições</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#07060d;--fg:#e8e6ff;--blue:#4fc3ff;--red:#ff3b4e;--purple:#b44cff;--gold:#ffd700;
+  --panel:rgba(12,10,28,.94);--border:rgba(140,120,255,.4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{
+  height:100%;width:100%;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;
+  position:fixed;inset:0;
+}
+canvas{display:block;position:fixed;inset:0;z-index:0;width:100%!important;height:100%!important}
+
+/* HUD - compacto no mobile */
+#hud{
+  position:fixed;left:max(8px,env(safe-area-inset-left));
+  top:max(6px,env(safe-area-inset-top));
+  width:min(280px,42vw);font-size:11px;pointer-events:none;z-index:10;
+  text-shadow:0 1px 4px #000;
+}
+#st{font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:9px;background:#1a1630;border-radius:5px;margin:2px 0 5px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.bar i{display:block;height:100%;width:100%;transition:width .1s linear}
+#hp i{background:linear-gradient(90deg,#ff2244,#ff6b6b)}
+#en i{background:linear-gradient(90deg,#2a8cff,#4fc3ff)}
+#xp i{background:linear-gradient(90deg,#6a3cff,#b44cff)}
+#lvl{font-size:10px;opacity:.85}
+
+#bossbar{display:none;position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(400px,72vw);z-index:12;text-align:center;pointer-events:none}
+#bossbar .name{font-weight:800;font-size:13px;text-shadow:0 0 8px #000;margin-bottom:3px}
+#bossbar .hpnum{font-size:11px;opacity:.95;margin-bottom:2px;text-shadow:0 0 6px #000;font-weight:700}
+#bossbar .bar{height:14px;border:1px solid rgba(255,80,80,.55);background:#1a0a0a}
+#bossbar .bar i{background:linear-gradient(90deg,#8b0000,#ff3333);transition:width .12s linear}
+
+#dmg{position:fixed;inset:0;pointer-events:none;z-index:15}
+.dmg-num{position:absolute;font-weight:900;font-size:15px;text-shadow:0 0 5px #000;pointer-events:none;transition:transform .55s ease-out,opacity .55s}
+
+#fl,#dm{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:20}
+#dm{background:#fff}
+
+/* ===== TOUCH CONTROLS - otimizado mobile ===== */
+#tc{display:none;z-index:30;pointer-events:none}
+.t #tc{display:block}
+#jl{
+  position:fixed;
+  left:max(12px,env(safe-area-inset-left));
+  bottom:max(16px,env(safe-area-inset-bottom));
+  width:110px;height:110px;border-radius:50%;
+  background:rgba(100,90,220,.22);border:2px solid rgba(160,150,255,.5);
+  touch-action:none;pointer-events:auto;z-index:31;
+}
+#jk{
+  position:absolute;left:30px;top:30px;width:50px;height:50px;border-radius:50%;
+  background:rgba(180,170,255,.75);box-shadow:0 0 14px rgba(140,120,255,.55);
+  pointer-events:none;
+}
+.b{
+  position:fixed;width:54px;height:54px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  border:2px solid rgba(255,255,255,.4);background:rgba(18,14,45,.78);
+  touch-action:none;pointer-events:auto;box-shadow:0 0 10px rgba(0,0,0,.5);
+  z-index:31;-webkit-user-select:none;
+}
+.b:active,.b.pressed{transform:scale(.9);background:rgba(40,30,80,.9)}
+#b0{width:72px;height:72px;font-size:28px;right:max(14px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));border-color:#4fc3ff}
+#b1{right:max(96px,calc(env(safe-area-inset-right) + 82px));bottom:max(20px,env(safe-area-inset-bottom));border-color:#ff3b4e}
+#b2{right:max(18px,env(safe-area-inset-right));bottom:max(100px,calc(env(safe-area-inset-bottom) + 84px))}
+#b3{right:max(90px,calc(env(safe-area-inset-right) + 76px));bottom:max(94px,calc(env(safe-area-inset-bottom) + 78px))}
+#b4{right:max(162px,calc(env(safe-area-inset-right) + 148px));bottom:max(70px,calc(env(safe-area-inset-bottom) + 54px));border-color:#b44cff}
+#b5{right:max(174px,calc(env(safe-area-inset-right) + 160px));bottom:max(132px,calc(env(safe-area-inset-bottom) + 116px));border-color:#fff;font-size:18px}
+#b6{right:max(96px,calc(env(safe-area-inset-right) + 82px));bottom:max(158px,calc(env(safe-area-inset-bottom) + 142px));border-color:#ffd700;font-size:16px}
+
+/* Telas de menu - scrollável e legível no celular */
+#msg{
+  position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;text-align:center;background:rgba(5,4,12,.92);
+  z-index:50;padding:max(12px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;
+}
+#msg h1{margin:8px 0 4px;font-size:clamp(20px,6vw,32px);text-shadow:0 0 18px #8a2be2}
+#msg h2{margin:10px 0 6px;font-size:16px;color:#c9b8ff}
+#msg p{margin:4px 0;opacity:.9;line-height:1.45;font-size:13px;max-width:520px}
+.bt{
+  font:700 15px system-ui,sans-serif;border:0;border-radius:12px;
+  padding:12px 22px;margin:5px;min-width:140px;cursor:pointer;
+  transition:transform .1s;display:inline-block;
+}
+.bt:active{transform:scale(.95)}
+.bt.p{background:linear-gradient(135deg,#7b2cbf,#9b59b6);color:#fff;box-shadow:0 0 14px #8a2be2}
+.bt.r{background:linear-gradient(135deg,#c0392b,#e74c3c);color:#fff;box-shadow:0 0 12px #e0112b}
+.bt.g{background:linear-gradient(135deg,#1a7a3a,#27ae60);color:#fff}
+.bt.gold{background:linear-gradient(135deg,#b8860b,#ffd700);color:#1a1000;box-shadow:0 0 12px #ffd700}
+.bt:disabled{opacity:.4;pointer-events:none}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:8px 0}
+
+/* Character cards - legíveis no mobile */
+.char-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));
+  gap:8px;max-width:640px;width:100%;margin:8px auto;padding:0 4px;
+}
+.char-card{
+  background:var(--panel);border:2px solid var(--border);border-radius:12px;
+  padding:10px 6px;cursor:pointer;text-align:center;min-height:110px;
+}
+.char-card.sel{border-color:#b44cff;box-shadow:0 0 16px rgba(180,76,255,.4)}
+.char-card.locked{opacity:.5;filter:grayscale(.5)}
+.char-card .icon{font-size:32px;line-height:1.2}
+.char-card .name{font-weight:800;font-size:13px;margin-top:2px;line-height:1.2}
+.char-card .stats{font-size:10px;opacity:.85;margin-top:3px;line-height:1.3}
+.char-card .price{font-size:12px;color:var(--gold);margin-top:4px;font-weight:700}
+
+.shop-item{
+  background:var(--panel);border:1px solid var(--border);border-radius:10px;
+  padding:10px 12px;margin:6px 0;display:flex;justify-content:space-between;
+  align-items:center;gap:8px;max-width:480px;width:100%;
+}
+.shop-item .info{text-align:left;flex:1;min-width:0}
+.shop-item .title{font-weight:700;font-size:13px}
+.shop-item .desc{font-size:11px;opacity:.8;line-height:1.3}
+.shop-item .bt{min-width:auto;padding:8px 14px;font-size:13px;margin:0}
+
+#pause{display:none;position:fixed;inset:0;background:rgba(5,4,12,.85);z-index:40;align-items:center;justify-content:center;flex-direction:column;padding:16px}
+#pause.show{display:flex}
+.qbtn{font-size:12px;padding:8px 14px;min-width:auto}
+
+/* Landscape hint */
+#orient{display:none;position:fixed;inset:0;background:#07060d;z-index:100;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+#orient.show{display:flex}
+</style>
+</head>
+<body>
+<div id="orient">
+  <div style="font-size:48px;margin-bottom:12px">📱</div>
+  <h2>Gire o celular</h2>
+  <p style="opacity:.8;margin-top:8px">Jogue em modo paisagem (deitado)<br>para melhor experiência</p>
+</div>
+
+<div id="hud">
+  <div id="st">Onda 1 · 0 pts</div>
+  <div class="bar" id="hp"><i></i></div>
+  <div class="bar" id="en"><i></i></div>
+  <div class="bar" id="xp" style="height:5px;margin-top:1px"><i style="width:0%"></i></div>
+  <div id="lvl">Nv.1</div>
+</div>
+<div id="bossbar"><div class="name">—</div><div class="hpnum">0 / 0</div><div class="bar"><i style="width:100%"></i></div></div>
+<div id="dmg"></div>
+<div id="fl"></div><div id="dm"></div>
+
+<div id="tc">
+  <div id="jl"><div id="jk"></div></div>
+  <div class="b" id="b0">🔵</div>
+  <div class="b" id="b1">🔴</div>
+  <div class="b" id="b2">⚔️</div>
+  <div class="b" id="b3">💨</div>
+  <div class="b" id="b4">🟣</div>
+  <div class="b" id="b5">♾️</div>
+  <div class="b" id="b6">🛡️</div>
+</div>
+
+<div id="pause">
+  <h1 style="margin-bottom:12px">Pausado</h1>
+  <div class="row">
+    <button class="bt p" data-a="resume">Continuar</button>
+    <button class="bt r" data-a="quit">Menu</button>
+  </div>
+  <p style="margin-top:14px;font-size:12px">Qualidade</p>
+  <div class="row">
+    <button class="bt qbtn" data-q="low">Baixa</button>
+    <button class="bt qbtn" data-q="med">Média</button>
+    <button class="bt qbtn" data-q="high">Alta</button>
+  </div>
+</div>
+
+<div id="msg">
+  <h1>Arena das Maldições</h1>
+  <p style="opacity:.7;font-size:12px">Inspirado em Jujutsu Kaisen</p>
+  <div class="row" style="margin-top:12px">
+    <button class="bt p" data-a="chars">JOGAR</button>
+    <button class="bt gold" data-a="shop">Loja</button>
+  </div>
+  <div class="row">
+    <button class="bt g" data-a="how">Como Jogar</button>
+  </div>
+  <p id="saveinfo" style="margin-top:12px;font-size:12px;opacity:.75"></p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============================================================
+   ARENA DAS MALDIÇÕES v3 — Mobile-first + progressão humano
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const PI2 = Math.PI * 2;
+
+// Detect mobile early
+const IS_TOUCH = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches;
+if (IS_TOUCH) document.body.classList.add('t');
+
+// Orientation hint (mobile only)
+function checkOrient(){
+  if (!IS_TOUCH) { $('orient').classList.remove('show'); return; }
+  const landscape = innerWidth > innerHeight;
+  $('orient').classList.toggle('show', !landscape);
+}
+addEventListener('resize', checkOrient);
+addEventListener('orientationchange', () => setTimeout(checkOrient, 200));
+checkOrient();
+
+// ---------- Save ----------
+const SAVE_KEY = 'arenaMaldicoes_v4';
+const defaultSave = () => ({
+  coins: 0, xp: 0, level: 1,
+  unlocked: ['humano'],
+  upgrades: { hp:0, en:0, dmg:0, spd:0 },
+  quality: IS_TOUCH ? 'low' : 'med',
+  highWave: 0, highScore: 0,
+  skinsOwned: ['skin_humano'],
+  skinEquipped: 'skin_humano'
+});
+let save = defaultSave();
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    save = Object.assign(defaultSave(), parsed);
+    if (!save.unlocked.includes('humano')) save.unlocked.unshift('humano');
+    if (!save.skinsOwned) save.skinsOwned = ['skin_humano'];
+    if (!save.skinEquipped) save.skinEquipped = 'skin_humano';
+    if (!save.skinsOwned.includes('skin_humano')) save.skinsOwned.push('skin_humano');
+  }
+} catch(e){}
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+function xpForLevel(l){ return 70 + (l-1)*40; }
+function addXP(n){
+  save.xp += n;
+  while (save.xp >= xpForLevel(save.level)) {
+    save.xp -= xpForLevel(save.level);
+    save.level++;
+    flash('#ffd700', .35);
+  }
+  persist();
+}
+function addCoins(n){ save.coins += n; persist(); }
+
+// ---------- Characters (começa como Humano) ----------
+const CHARS = {
+  // Humano normal: só ataque básico (sem habilidade/domínio)
+  humano: {
+    id:'humano', name:'Humano', icon:'🧑', price:0,
+    color:0x2a2a3a, hair:0x3a2a1a, skin:0xe0c0a0,
+    hp:65, en:40, spd:6.0, dmg:0.7,
+    desc:'Sem energia amaldiçoada. Só ataque padrão. Compre o Humano Super ou feiticeiros!',
+    domainName:'Nenhum', domainCD:999, skillCD:999, noSkill:true, noDomain:true
+  },
+  // Humano com maldição (estilo série) — barato e rápido de comprar
+  humano_super: {
+    id:'humano_super', name:'Humano Super', icon:'🩸', price:60,
+    color:0x3a2030, hair:0x2a1a1a, skin:0xe8c8a8,
+    hp:95, en:85, spd:7.0, dmg:1.0,
+    desc:'Humano com maldição. Já usa energia e habilidade especial.',
+    domainName:'Nenhum', domainCD:999, skillCD:5.5, noDomain:true
+  },
+  yuji: {
+    id:'yuji', name:'Yuji Itadori', icon:'👊', price:150,
+    color:0x2a3a5a, hair:0x1a1a22, skin:0xe8c8a8,
+    hp:130, en:95, spd:7.3, dmg:1.2,
+    desc:'Punhos e Black Flash. Boa vida e dano corpo a corpo.',
+    domainName:'Santuário Parcial', domainCD:28, skillCD:5
+  },
+  megumi: {
+    id:'megumi', name:'Megumi Fushiguro', icon:'🐺', price:280,
+    color:0x1a1a2e, hair:0x0a0a12, skin:0xe0c8b0,
+    hp:105, en:115, spd:7.4, dmg:1.1,
+    desc:'Dez Sombras. Invoca shikigami e controla o campo.',
+    domainName:'Jardim das Sombras', domainCD:24, skillCD:5
+  },
+  toji: {
+    id:'toji', name:'Toji Fushiguro', icon:'🔪', price:360,
+    color:0x2a2a2a, hair:0x1a1a1a, skin:0xd8b898,
+    hp:145, en:65, spd:9.5, dmg:1.45,
+    desc:'Assassino Celestial. Velocidade e dano brutais. Sem domínio.',
+    domainName:'Nenhum', domainCD:999, skillCD:4, noDomain:true
+  },
+  yuta: {
+    id:'yuta', name:'Yuta Okkotsu', icon:'⚔️', price:420,
+    color:0x1e2a38, hair:0x0d0d14, skin:0xe8d0b8,
+    hp:125, en:130, spd:7.6, dmg:1.35,
+    desc:'Um dos mais fortes. Rika e técnicas copiadas.',
+    domainName:'Autêntico Mutual Love', domainCD:24, skillCD:5
+  },
+  gojo: {
+    id:'gojo', name:'Satoru Gojo', icon:'♾️', price:500,
+    color:0x1a2040, hair:0xe8f0ff, skin:0xf0d8c0,
+    hp:150, en:160, spd:8.8, dmg:1.55,
+    desc:'O mais forte. Ilimitado, Vazio Roxo e Domínio absoluto.',
+    domainName:'Vazio Infinito', domainCD:20, skillCD:3.5
+  },
+  sukuna: {
+    id:'sukuna', name:'Ryomen Sukuna', icon:'👹', price:550,
+    color:0x3a1520, hair:0xc0b0a0, skin:0xe0c0a8,
+    hp:160, en:120, spd:8.2, dmg:1.65,
+    desc:'Rei das Maldições. Cortes letais e Santuário Malevolente.',
+    domainName:'Santuário Malevolente', domainCD:22, skillCD:5
+  }
+};
+
+// ---------- Skins (roleta estilo Royale) ----------
+// Raridades: comum < incomum < raro < épico < mítico < lendário
+// Lendário = quase impossível, melhores atributos
+// Mítico = difícil, atributos bons mas < lendário
+const RARITY = {
+  comum:    { label:'Comum',    color:'#9e9e9e', weight:42 },
+  incomum:  { label:'Incomum',  color:'#4caf50', weight:28 },
+  raro:     { label:'Raro',     color:'#2196f3', weight:16 },
+  epico:    { label:'Épico',    color:'#9c27b0', weight:9 },
+  mitico:   { label:'Mítico',   color:'#ff9800', weight:3.5 },
+  lendario: { label:'Lendário', color:'#ffd700', weight:1.5 }
+};
+const SKINS = {
+  skin_humano: { id:'skin_humano', name:'Humano Padrão', icon:'🧑', rarity:'comum',
+    color:0x2a2a3a, hair:0x3a2a1a, skin:0xe0c0a0, bonus:{}, desc:'Skin inicial. Sem bônus.' },
+  skin_nobara: { id:'skin_nobara', name:'Nobara Kugisaki', icon:'🔨', rarity:'comum',
+    color:0x4a3040, hair:0xc8a060, skin:0xe8c8a8, bonus:{}, desc:'Martelo e pregos.' },
+  skin_panda: { id:'skin_panda', name:'Panda', icon:'🐼', rarity:'comum',
+    color:0xeeeeee, hair:0x111111, skin:0xf5f5f5, bonus:{}, desc:'O pandinha da escola.' },
+  skin_inumaki: { id:'skin_inumaki', name:'Toge Inumaki', icon:'🍙', rarity:'incomum',
+    color:0x2a3a4a, hair:0xd0d8e0, skin:0xe0c8b0, bonus:{ en:3 }, desc:'Fala amaldiçoada. +3% energia.' },
+  skin_maki: { id:'skin_maki', name:'Maki Zenin', icon:'🗡️', rarity:'incomum',
+    color:0x1a2a1a, hair:0x1a1a1a, skin:0xd8b898, bonus:{ spd:3 }, desc:'Sem energia, só arma. +3% vel.' },
+  skin_nanami: { id:'skin_nanami', name:'Kento Nanami', icon:'👔', rarity:'raro',
+    color:0x3a3a2a, hair:0xc8b080, skin:0xe0c0a0, bonus:{ dmg:4, hp:2 }, desc:'Razão 7:3. +4% dano +2% vida.' },
+  skin_todo: { id:'skin_todo', name:'Aoi Todo', icon:'👏', rarity:'raro',
+    color:0x4a2a2a, hair:0x1a1a1a, skin:0xd0a888, bonus:{ hp:5, dmg:3 }, desc:'Boogie Woogie. +5% vida +3% dano.' },
+  skin_geto: { id:'skin_geto', name:'Suguru Geto', icon:'🔮', rarity:'epico',
+    color:0x1a1a28, hair:0x0a0a12, skin:0xe0c8b0, bonus:{ en:8, dmg:5 }, desc:'Manipulador de maldições. +8% en +5% dano.' },
+  skin_choso: { id:'skin_choso', name:'Choso', icon:'🩸', rarity:'epico',
+    color:0x3a1520, hair:0x1a0a10, skin:0xe0b0a0, bonus:{ hp:8, dmg:6 }, desc:'Pintura de sangue. +8% vida +6% dano.' },
+  skin_jogo_s: { id:'skin_jogo_s', name:'Jogo (Skin)', icon:'🌋', rarity:'mitico',
+    color:0x4a2010, hair:0x2a1008, skin:0xc08060, bonus:{ dmg:10, en:6 }, desc:'Chama vulcânica. +10% dano +6% en.' },
+  skin_mahito_s: { id:'skin_mahito_s', name:'Mahito (Skin)', icon:'🎭', rarity:'mitico',
+    color:0x8b6070, hair:0xe8d0b0, skin:0xf0e0d0, bonus:{ hp:10, spd:5 }, desc:'Transfiguração. +10% vida +5% vel.' },
+  skin_gojo_limit: { id:'skin_gojo_limit', name:'Gojo Limitless', icon:'♾️', rarity:'lendario',
+    color:0x102040, hair:0xf0f4ff, skin:0xf0d8c0, bonus:{ hp:15, en:15, dmg:12, spd:8 },
+    desc:'Forma lendária. +15% vida/en +12% dano +8% vel.' },
+  skin_sukuna_king: { id:'skin_sukuna_king', name:'Sukuna Rei', icon:'👑', rarity:'lendario',
+    color:0x4a0a10, hair:0xd0c0b0, skin:0xe0c0a8, bonus:{ hp:18, dmg:15, en:8 },
+    desc:'Rei das Maldições. +18% vida +15% dano +8% en.' },
+  skin_yuji_awakened: { id:'skin_yuji_awakened', name:'Yuji Despertado', icon:'💥', rarity:'lendario',
+    color:0x1a2a4a, hair:0x0a0a14, skin:0xe8c8a8, bonus:{ hp:12, dmg:14, spd:6 },
+    desc:'Black Flash máximo. +12% vida +14% dano +6% vel.' }
+};
+function getSkinBonus(){
+  const sk = SKINS[save.skinEquipped] || SKINS.skin_humano;
+  return sk.bonus || {};
+}
+function rollSkin(pool){
+  // pool: array of skin ids, or null = all except default
+  const list = pool || Object.keys(SKINS).filter(id => id !== 'skin_humano');
+  let total = 0;
+  const weights = list.map(id => {
+    const r = SKINS[id].rarity;
+    const w = RARITY[r] ? RARITY[r].weight : 10;
+    total += w;
+    return { id, w };
+  });
+  let r = Math.random() * total;
+  for (const item of weights) {
+    r -= item.w;
+    if (r <= 0) return item.id;
+  }
+  return weights[weights.length-1].id;
+}
+function rollPremiumSkin(){
+  // só épico, mítico, lendário
+  const list = Object.keys(SKINS).filter(id => {
+    const rar = SKINS[id].rarity;
+    return rar==='epico' || rar==='mitico' || rar==='lendario';
+  });
+  // pesos ajustados dentro do premium (lendário ainda raro)
+  const weights = { epico:55, mitico:32, lendario:13 };
+  let total = 0;
+  const items = list.map(id => {
+    const w = weights[SKINS[id].rarity] || 10;
+    total += w;
+    return { id, w };
+  });
+  let r = Math.random() * total;
+  for (const item of items) {
+    r -= item.w;
+    if (r <= 0) return item.id;
+  }
+  return items[items.length-1].id;
+}
+
+let selectedChar = 'humano';
+let currentChar = CHARS.humano;
+
+// ---------- Three.js ----------
+const R = new THREE.WebGLRenderer({ antialias: !IS_TOUCH, powerPreference: 'high-performance', alpha:false });
+let quality = save.quality || (IS_TOUCH ? 'low' : 'med');
+function applyQuality(){
+  const pr = quality==='low' ? 1 : quality==='med' ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 2);
+  R.setPixelRatio(pr);
+  R.shadowMap.enabled = quality !== 'low';
+}
+applyQuality();
+R.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(R.domElement);
+
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x07060d);
+S.fog = new THREE.FogExp2(0x07060d, 0.016);
+
+const C = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+function rs(){
+  const w = innerWidth, h = innerHeight;
+  R.setSize(w, h, false);
+  C.aspect = w / h;
+  // FOV maior no celular (especialmente portrait)
+  C.fov = IS_TOUCH ? (C.aspect < 1 ? 72 : 58) : (C.aspect < 1 ? 75 : 55);
+  C.updateProjectionMatrix();
+  checkOrient();
+}
+addEventListener('resize', rs);
+rs();
+
+S.add(new THREE.HemisphereLight(0x6677ff, 0x110022, 0.7));
+const sun = new THREE.DirectionalLight(0xaabbff, 0.7);
+sun.position.set(10, 22, 6);
+sun.castShadow = quality !== 'low';
+if (sun.castShadow) {
+  Object.assign(sun.shadow.camera, { left:-30, right:30, top:30, bottom:-30 });
+  sun.shadow.mapSize.set(quality==='high'?1024:512, quality==='high'?1024:512);
+}
+S.add(sun);
+const ambPulse = new THREE.PointLight(0x4a3aff, 0.28, 36);
+ambPulse.position.set(0, 7, 0);
+S.add(ambPulse);
+
+// Arena
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(29, IS_TOUCH ? 32 : 48),
+  new THREE.MeshStandardMaterial({ color:0x12101e, roughness:0.85, metalness:0.12 })
+);
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; S.add(floor);
+const arenaObjs = [floor];
+
+const rim = new THREE.Mesh(
+  new THREE.RingGeometry(28, 29.2, 48),
+  new THREE.MeshBasicMaterial({ color:0x6a3cff, transparent:true, opacity:0.8 })
+);
+rim.rotation.x = -Math.PI/2; rim.position.y = 0.03; S.add(rim); arenaObjs.push(rim);
+
+const rune = new THREE.Mesh(
+  new THREE.RingGeometry(9.5, 9.75, 48),
+  new THREE.MeshBasicMaterial({ color:0x2a2060 })
+);
+rune.rotation.x = -Math.PI/2; rune.position.y = 0.03; S.add(rune); arenaObjs.push(rune);
+
+for (let i=0; i<10; i++) {
+  const a = i/10 * PI2;
+  const p = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.8, 1.05, 7, 6),
+    new THREE.MeshStandardMaterial({ color:0x1a1730, roughness:0.55 })
+  );
+  p.position.set(Math.cos(a)*31, 3.5, Math.sin(a)*31);
+  p.castShadow = quality !== 'low';
+  S.add(p); arenaObjs.push(p);
+}
+
+// Glow
+const glowTex = (()=>{
+  const c = document.createElement('canvas'); c.width=c.height=64;
+  const g = c.getContext('2d');
+  const r = g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#fff'); r.addColorStop(.3,'rgba(255,255,255,.5)'); r.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=r; g.fillRect(0,0,64,64);
+  return new THREE.CanvasTexture(c);
+})();
+const glow = (col, sz) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({
+    map:glowTex, color:col, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false
+  }));
+  s.scale.setScalar(sz); return s;
+};
+
+// ---------- Player ----------
+const P = new THREE.Group(); S.add(P);
+let body, head, hair, hand;
+
+function buildPlayer(ch){
+  while (P.children.length) P.remove(P.children[0]);
+  const matBody = new THREE.MeshStandardMaterial({ color:ch.color, roughness:0.45, metalness:0.15 });
+  const matSkin = new THREE.MeshStandardMaterial({ color:ch.skin, roughness:0.6 });
+  const matHair = new THREE.MeshStandardMaterial({ color:ch.hair, roughness:0.5 });
+
+  body = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 1.3, 8), matBody);
+  body.position.y = 0.72; body.castShadow = true; P.add(body);
+
+  head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), matSkin);
+  head.position.y = 1.65; head.castShadow = true; P.add(head);
+
+  if (ch.id === 'gojo') {
+    hair = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), matHair);
+    hair.position.y = 1.88; hair.scale.set(1, 0.65, 1);
+    const bf = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.32), new THREE.MeshBasicMaterial({color:0x111111}));
+    bf.position.set(0, 1.65, 0.1); P.add(bf);
+  } else if (ch.id === 'sukuna') {
+    hair = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.38, 6), matHair);
+    hair.position.y = 1.95;
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.035, 0.02), new THREE.MeshBasicMaterial({color:0x8b0000}));
+    mark.position.set(0, 1.7, 0.26); P.add(mark);
+  } else if (ch.id === 'megumi') {
+    hair = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.5, 5), matHair);
+    hair.position.y = 2.0;
+  } else if (ch.id === 'toji') {
+    hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), matHair);
+    hair.position.y = 1.85; hair.scale.set(1, 0.5, 1);
+  } else if (ch.id === 'humano') {
+    hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), matHair);
+    hair.position.y = 1.85; hair.scale.set(1, 0.55, 1);
+  } else {
+    hair = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.38, 6), matHair);
+    hair.position.y = 1.95;
+  }
+  hair.castShadow = true; P.add(hair);
+
+  const hcol = ch.id==='sukuna' ? 0xff2244 : ch.id==='gojo' ? 0x4fc3ff : ch.id==='megumi' ? 0x6a4cff : 0x4fc3ff;
+  hand = glow(hcol, 1.2);
+  hand.position.set(0.45, 1.1, 0.4);
+  P.add(hand);
+
+  const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.65, 5), matBody);
+  armL.position.set(-0.45, 0.95, 0); armL.rotation.z = 0.25; P.add(armL);
+  const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.65, 5), matBody);
+  armR.position.set(0.45, 0.95, 0); armR.rotation.z = -0.25; P.add(armR);
+}
+
+// ---------- State ----------
+let enemies=[], projs=[], fx=[], voids=[], summons=[];
+let aim=V(0,0,1), shake=0, fl=0, flc='#fff';
+let over=true, paused=false, wave=0, score=0, coinsThisRun=0;
+let boss=null;
+const st = { hp:100, maxHp:100, en:100, maxEn:100, inv:0, dash:0, block:0, cd:[0,0,0], combo:0, comboT:0 };
+let cs=null, cdV=0, dom=null, cdD=0, frz=false;
+
+// ---------- Effects ----------
+function addFx(o, m, life, v, grow){
+  S.add(o); fx.push({ o, m, life, max:life, v:v||V(0,0,0), grow:grow||0 });
+}
+function burst(p, col, n, sp, sz){
+  const maxN = quality==='low' ? Math.min(n,6) : quality==='med' ? Math.min(n,14) : n;
+  for (let i=0;i<maxN;i++){
+    const s = glow(col, sz||0.55);
+    s.position.copy(p);
+    addFx(s, s.material, 0.3+Math.random()*0.3, V((Math.random()-0.5)*sp, Math.random()*sp*0.55, (Math.random()-0.5)*sp), -0.7);
+  }
+}
+function ring(p, col, r, life){
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.6, 0.95, 24),
+    new THREE.MeshBasicMaterial({ color:col, transparent:true, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, depthWrite:false })
+  );
+  m.rotation.x = -Math.PI/2; m.position.copy(p).setY(0.08); m.scale.setScalar(0.35);
+  addFx(m, m.material, life, null, r);
+}
+function flash(c, a){ flc=c; fl=a; }
+function showDmg(pos, d, crit){
+  const el = document.createElement('div');
+  el.className = 'dmg-num';
+  el.textContent = Math.round(d);
+  el.style.color = crit ? '#ffd700' : '#ff6688';
+  el.style.fontSize = crit ? '18px' : '14px';
+  const v = pos.clone().project(C);
+  el.style.left = ((v.x*0.5+0.5)*innerWidth) + 'px';
+  el.style.top  = ((-v.y*0.5+0.5)*innerHeight) + 'px';
+  $('dmg').appendChild(el);
+  requestAnimationFrame(()=>{ el.style.transform='translateY(-36px)'; el.style.opacity='0'; });
+  setTimeout(()=>el.remove(), 600);
+}
+function fxUpdate(dt){
+  for (let i=fx.length-1;i>=0;i--){
+    const f=fx[i]; f.life-=dt;
+    f.o.position.addScaledVector(f.v, dt);
+    f.o.scale.multiplyScalar(1+f.grow*dt);
+    if (f.m.opacity!==undefined) f.m.opacity = Math.max(f.life/f.max, 0);
+    if (f.life<=0){ S.remove(f.o); fx.splice(i,1); }
+  }
+}
+
+// ---------- Combat ----------
+function applyDmgMult(base){
+  const bonus = getSkinBonus();
+  return base * currentChar.dmg * (1+(save.upgrades.dmg||0)*0.08) * (1+(bonus.dmg||0)/100) * (1+st.combo*0.035);
+}
+function hitEnemy(e, d, from, k, crit){
+  if (e.dead) return;
+  const real = applyDmgMult(d) * (frz?2.2:1) * (crit?1.45:1);
+  e.hp -= real;
+  const dir = e.o.position.clone().sub(from).setY(0).normalize();
+  e.kb.addScaledVector(dir, k);
+  if (e.b && e.b.material.emissiveIntensity!==undefined) e.b.material.emissiveIntensity = 2;
+  burst(e.o.position.clone().setY(1), 0xaa66ff, 4, 4, 0.35);
+  showDmg(e.o.position.clone().setY(1.5), real, crit);
+  st.combo = Math.min(st.combo+1, 10);
+  st.comboT = 1.5;
+  if (e.boss) updateBossBar();
+  if (e.hp<=0) killEnemy(e);
+}
+function killEnemy(e){
+  if (e.dead) return;
+  e.dead = true;
+  burst(e.o.position.clone().setY(1), e.boss?0xff2244:0xff3355, e.boss?28:12, e.boss?12:7, e.boss?1.1:0.7);
+  ring(e.o.position, e.boss?0xff4400:0xaa44ff, e.boss?10:5, 0.4);
+  S.remove(e.o);
+  const idx = enemies.indexOf(e);
+  if (idx>=0) enemies.splice(idx,1);
+  const pts = e.boss ? 200 : (e.type==='tank'?16:e.type==='ranged'?12:8);
+  score += pts;
+  const c = e.boss ? 35+wave*2 : (2 + Math.floor(wave/2));
+  coinsThisRun += c;
+  addCoins(c);
+  addXP(e.boss ? 50 : 6 + Math.floor(wave/2));
+  shake = Math.max(shake, e.boss?0.8:0.18);
+  if (e.boss){ boss=null; $('bossbar').style.display='none'; flash('#ffd700',0.45); }
+}
+function explode(p, power){
+  ring(p, 0xff2244, 10+power*2, 0.4);
+  burst(p, 0xff3355, 14+power*4, 9+power, 0.8);
+  flash('#ff2244', 0.25); shake = 0.45+power*0.08;
+  for (const e of enemies.slice()){
+    if (e.o.position.distanceTo(p) < 5+power) hitEnemy(e, 2.5+power, p, 10+power*2);
+  }
+}
+
+// ---------- Domains ----------
+const stars = (()=>{
+  const n = quality==='low' ? 200 : 500;
+  const a = new Float32Array(n*3);
+  for (let i=0;i<n;i++) a.set([Math.random()*180-90, -3-Math.random()*40, Math.random()*180-90], i*3);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(a,3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ color:0xffffff, size:1.8, sizeAttenuation:false, fog:false }));
+  p.visible = false; S.add(p); return p;
+})();
+
+function holeObj(){
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(2.8, 16, 12), new THREE.MeshBasicMaterial({color:0})));
+  const d = new THREE.Mesh(
+    new THREE.RingGeometry(3.5, 8, 32, 1, 0, 4),
+    new THREE.MeshBasicMaterial({ color:0xff9a3c, side:THREE.DoubleSide, transparent:true, opacity:0.65, blending:THREE.AdditiveBlending, depthWrite:false })
+  );
+  d.rotation.x = -1.1; g.add(d, glow(0xb44cff, 18));
+  return g;
+}
+function signHand(){
+  const g = new THREE.Group();
+  for (const z of [0.45,-0.45]){
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.04,0.45,5), new THREE.MeshStandardMaterial({color:0xe8cdb5}));
+    f.rotation.z = z; g.add(f);
+  }
+  g.add(glow(0xffffff, 0.4));
+  g.position.copy(P.position).addScaledVector(aim, 0.65).setY(1.7);
+  g.rotation.y = P.rotation.y; g.scale.setScalar(0.01);
+  S.add(g); return g;
+}
+
+function startDomain(){
+  if (currentChar.noDomain) return;
+  cdD = currentChar.domainCD;
+  if (currentChar.id==='gojo') {
+    dom = { type:'gojo', ph:0, t:0, u:0, g:signHand(), h:null };
+  } else if (currentChar.id==='sukuna') {
+    dom = { type:'sukuna', ph:2, t:0, u:0, g:null, h:null };
+    flash('#ff2200', 0.7); shake=0.7; S.background=new THREE.Color(0x1a0505); frz=true;
+    for (let i=0;i<5;i++) setTimeout(()=>{
+      if (!dom) return;
+      ring(P.position.clone(), 0xff2244, 16, 0.35);
+      for (const e of enemies.slice()) if (e.o.position.distanceTo(P.position)<20) hitEnemy(e, 3.5, P.position, 7);
+    }, i*260);
+  } else if (currentChar.id==='megumi') {
+    dom = { type:'megumi', ph:2, t:0, u:0, g:null, h:null };
+    flash('#4a2aff', 0.5); S.background=new THREE.Color(0x0a0618);
+    for (let i=0;i<3;i++){
+      const a=Math.random()*PI2;
+      const g=new THREE.Group();
+      const b=new THREE.Mesh(new THREE.SphereGeometry(0.55,8,6), new THREE.MeshStandardMaterial({color:0x1a1030, emissive:0x4a20ff, emissiveIntensity:0.4}));
+      b.position.y=0.6; g.add(b);
+      g.position.set(P.position.x+Math.cos(a)*3.5, 0, P.position.z+Math.sin(a)*3.5);
+      S.add(g);
+      summons.push({ o:g, life:7, dmg:2.2, sp:8.5 });
+    }
+  } else if (currentChar.id==='yuta') {
+    dom = { type:'yuta', ph:2, t:0, u:0, g:null, h:null };
+    flash('#e0e0ff', 0.45); S.background=new THREE.Color(0x101828);
+    const aura=glow(0xaaccff, 15); aura.position.copy(P.position).setY(1); S.add(aura);
+    dom.h=aura; frz=true;
+  } else {
+    // yuji
+    dom = { type:'yuji', ph:2, t:0, u:0, g:null, h:null };
+    flash('#ff4400', 0.5); S.background=new THREE.Color(0x180808); frz=true;
+    for (let i=0;i<4;i++) setTimeout(()=>{
+      if (!dom) return;
+      burst(P.position.clone().setY(1.1), 0xff2200, 12, 9, 0.9);
+      shake=0.45;
+      for (const e of enemies.slice()) if (e.o.position.distanceTo(P.position)<9) hitEnemy(e, 4.5, P.position, 12, true);
+    }, i*300);
+  }
+}
+
+function domUpdate(dt){
+  if (!dom || dom.type!=='gojo') return;
+  dom.t += dt;
+  if (dom.ph===0) {
+    if (dom.g) dom.g.scale.setScalar(Math.max(0.01, Math.min(dom.t/0.3, 1)));
+    if (dom.t>=0.9) {
+      if (dom.g){ S.remove(dom.g); dom.g=null; }
+      dom.ph=1; dom.t=0;
+      const dm=$('dm'); dm.style.transition='opacity .18s'; dm.style.background='#fff'; dm.style.opacity=1;
+    }
+  } else if (dom.ph===1 && dom.t>=1.4) {
+    const dm=$('dm');
+    dm.style.transition='none'; dm.style.background='#000'; dm.style.opacity=1;
+    void dm.offsetWidth;
+    dm.style.transition='opacity .8s'; dm.style.opacity=0;
+    S.background=new THREE.Color(0x000000); S.fog.density=0;
+    arenaObjs.forEach(o=>o.visible=false); stars.visible=true;
+    dom.h=holeObj(); dom.h.position.set(P.position.x, 2.8, P.position.z-14); S.add(dom.h);
+    dom.ph=2; dom.u=0; frz=true; shake=0.5;
+  }
+}
+function domTick(dt){
+  if (!dom || dom.ph<2) return;
+  dom.u += dt;
+  if (dom.type==='gojo' && dom.h) {
+    dom.h.children[1].rotation.z += dt*1.6;
+    for (const e of enemies.slice()) {
+      const d = dom.h.position.clone().sub(e.o.position).setY(0);
+      if (d.length()<26) {
+        e.o.position.addScaledVector(d.normalize(), 5*dt);
+        if (d.length()<7) hitEnemy(e, 0.9*dt*8, dom.h.position, 1.5);
+      }
+    }
+  }
+  if (dom.type==='yuta' && dom.h) {
+    dom.h.position.copy(P.position).setY(1);
+    for (const e of enemies.slice()) if (e.o.position.distanceTo(P.position)<10) hitEnemy(e, 0.7*dt*7, P.position, 1);
+  }
+  if (dom.type==='sukuna' && Math.floor(dom.u*2.5)!==Math.floor((dom.u-dt)*2.5)) {
+    for (const e of enemies.slice()) if (e.o.position.distanceTo(P.position)<18) hitEnemy(e, 1.2, P.position, 3);
+  }
+  const dur = dom.type==='gojo' ? 5 : 4;
+  if (dom.u >= dur) endDomain();
+}
+function endDomain(){
+  if (!dom) return;
+  if (dom.g) S.remove(dom.g);
+  if (dom.h) S.remove(dom.h);
+  S.background=new THREE.Color(0x07060d); S.fog.density=0.016;
+  arenaObjs.forEach(o=>o.visible=true); stars.visible=false;
+  $('dm').style.opacity=0; frz=false; dom=null;
+  flash('#ffffff', 0.35); shake=0.35;
+}
+
+// ---------- Skills ----------
+function startSkill(){
+  if (currentChar.noSkill) return;
+  cdV = currentChar.skillCD;
+  const id = currentChar.id;
+  if (id==='gojo') startHollowPurple();
+  else if (id==='sukuna') {
+    const p=P.position.clone().addScaledVector(aim,1.8).setY(1.2);
+    burst(p,0xff4400,14,7,0.9); ring(p,0xff2200,7,0.35); flash('#ff3300',0.3); shake=0.4;
+    for (const e of enemies.slice()) {
+      if (e.o.position.distanceTo(P.position)<8.5 && e.o.position.clone().sub(P.position).setY(0).normalize().dot(aim)>0.25)
+        hitEnemy(e, 5.5, P.position, 12, true);
+    }
+  } else if (id==='megumi') {
+    const g=new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.6,8,6), new THREE.MeshStandardMaterial({color:0x2a1a50, emissive:0x6a40ff, emissiveIntensity:0.45})));
+    g.add(glow(0x8866ff, 2.5));
+    g.position.copy(P.position).addScaledVector(aim,1.8).setY(2.2);
+    S.add(g);
+    voids.push({ o:g, v:aim.clone().multiplyScalar(20), life:1.6, nue:true });
+  } else if (id==='yuta') {
+    const p=P.position.clone().addScaledVector(aim,1.4).setY(1.3);
+    burst(p,0xaaccff,16,9,1); ring(p,0x88aaff,8,0.4); flash('#ccdfff',0.35); shake=0.45;
+    for (const e of enemies.slice()) if (e.o.position.distanceTo(p)<6.5) hitEnemy(e, 5, p, 10);
+  } else if (id==='toji') {
+    st.dash=0.2; st.inv=0.35; P.dd=aim.clone();
+    for (let i=0;i<3;i++) setTimeout(()=>{
+      burst(P.position.clone().setY(1),0xcccccc,6,4,0.4);
+      for (const e of enemies.slice()) if (e.o.position.distanceTo(P.position)<3.2) hitEnemy(e, 2.8, P.position, 9);
+    }, i*60);
+  } else if (id==='yuji') {
+    flash('#ffaa00',0.25);
+    setTimeout(()=>{
+      const p=P.position.clone().addScaledVector(aim,1.6).setY(1.15);
+      burst(p,0xff2200,12,8,0.85); ring(p,0xff4400,5,0.3); shake=0.5;
+      for (const e of enemies.slice()) {
+        if (e.o.position.distanceTo(P.position)<4.8 && e.o.position.clone().sub(P.position).setY(0).normalize().dot(aim)>0.35)
+          hitEnemy(e, 6.5, P.position, 14, true);
+      }
+    }, 160);
+  } else if (id==='humano_super') {
+    // rajada de energia da maldição
+    const p=P.position.clone().addScaledVector(aim,1.5).setY(1.1);
+    burst(p,0xff4466,12,7,0.8); ring(p,0xff2244,5,0.3); flash('#ff5577',0.3); shake=0.35;
+    for (const e of enemies.slice()) if (e.o.position.distanceTo(p)<4.5) hitEnemy(e, 3.2, p, 7);
+  }
+}
+
+function startHollowPurple(){
+  cs = {
+    t:0, c:P.position.clone().addScaledVector(aim,3.2).setY(1.4),
+    s:V(-aim.z,0,aim.x), dir:aim.clone(),
+    a:orb(0x4fc3ff,0.3,2.4), b:orb(0xff2244,0.3,2.4), v:null
+  };
+}
+function orb(col,r,sz){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(r), new THREE.MeshBasicMaterial({color:0xffffff})));
+  g.add(glow(col,sz)); S.add(g); return g;
+}
+function voidObj(){
+  const g=new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(1,12,10), new THREE.MeshBasicMaterial({color:0x07000f})));
+  g.add(glow(0xb44cff,5.5));
+  const t=new THREE.Mesh(new THREE.TorusGeometry(1.35,0.06,5,24), new THREE.MeshBasicMaterial({color:0xd9a0ff}));
+  t.rotation.x=1.1; g.add(t); return g;
+}
+function csUpdate(dt){
+  cs.t+=dt; const t=cs.t, c=cs.c;
+  if (t<0.85) {
+    const d=5*Math.pow(1-t/0.85,2), g=t*7.5;
+    const o=cs.s.clone().multiplyScalar(Math.cos(g)*d).add(V(0,Math.sin(g)*d,0));
+    cs.a.position.copy(c).add(o); cs.b.position.copy(c).sub(o);
+    cs.a.scale.setScalar(1+t*1.3); cs.b.scale.setScalar(1+t*1.3);
+    shake=t*0.2;
+  } else {
+    if (!cs.v) {
+      S.remove(cs.a); S.remove(cs.b);
+      flash('#ffffff',0.7); ring(c,0xb44cff,12,0.45); burst(c,0xb44cff,20,10,1); shake=0.75;
+      cs.v=voidObj(); cs.v.position.copy(c); S.add(cs.v);
+    }
+    cs.v.scale.setScalar(Math.min(1.4,(t-0.85)*2+0.1));
+    cs.v.rotation.y+=dt*6;
+  }
+  if (t>=1.4) {
+    voids.push({ o:cs.v, v:cs.dir.clone().multiplyScalar(15), life:1.8 });
+    cs=null; shake=0.6; flash('#b44cff',0.35);
+  }
+}
+
+function fire(type){
+  const s=new THREE.Group();
+  const col=type?0xff2244:(currentChar.id==='sukuna'?0xff4466:0x4fc3ff);
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(type?0.45:0.28), new THREE.MeshBasicMaterial({color:0xffffff})));
+  s.add(glow(col, type?3:2));
+  s.position.copy(P.position).setY(1.1).addScaledVector(aim,0.9);
+  S.add(s);
+  projs.push({ o:s, v:aim.clone().multiplyScalar(type?16:30), type, life:1.2, col });
+}
+function slash(){
+  const g=new THREE.Object3D();
+  g.position.copy(P.position).setY(0.95);
+  g.rotation.y=Math.atan2(-aim.z,aim.x);
+  const col=currentChar.id==='sukuna'?0xff2244:currentChar.id==='toji'?0xcccccc:0xff3355;
+  const m=new THREE.Mesh(
+    new THREE.RingGeometry(1.3,4.8,24,1,-0.95,1.9),
+    new THREE.MeshBasicMaterial({ color:col, side:THREE.DoubleSide, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false })
+  );
+  m.rotation.x=-Math.PI/2; g.add(m);
+  addFx(g, m.material, 0.2, null, 1.1);
+  flash('#ffffff',0.15); shake=0.28;
+  for (const e of enemies.slice()) {
+    const d=e.o.position.clone().sub(P.position).setY(0);
+    const l=d.length();
+    if (l<5.5 && d.divideScalar(l||1).dot(aim)>0.4) hitEnemy(e, 2, P.position, 8);
+  }
+}
+
+// ---------- Enemies ----------
+function enemyMat(c){ return new THREE.MeshStandardMaterial({ color:0x1a0f2a, emissive:c, emissiveIntensity:0.32, roughness:0.4 }); }
+
+function spawnEnemy(type, isBoss){
+  type = type || (['normal','fast','tank','ranged','dodger'][Math.floor(Math.random()*Math.min(5,1+Math.floor(wave/3)))]);
+  const a=Math.random()*PI2;
+  const g=new THREE.Group();
+  let b, hp, sp, col;
+
+  if (isBoss) {
+    col = isBoss.color||0x8b0000;
+    b = new THREE.Mesh(new THREE.SphereGeometry(1.5,12,10), enemyMat(col));
+    b.position.y=1.7; b.castShadow=true; g.add(b);
+    for (const x of [-0.35,0.35]) {
+      const e=new THREE.Mesh(new THREE.SphereGeometry(0.15), new THREE.MeshBasicMaterial({color:0xff2244}));
+      e.position.set(x,2,1.2); g.add(e);
+    }
+    // Chefe bem tanky: vida base alta + bônus por onda
+    hp = Math.round(isBoss.hp * (1 + wave * 0.06));
+    sp = isBoss.sp;
+  } else {
+    col = type==='fast'?0x20a0a0:type==='tank'?0x5a3010:type==='ranged'?0x4a2080:type==='dodger'?0x2a5a20:0x5a1070;
+    const sz=type==='tank'?1.15:type==='fast'?0.6:0.85;
+    b=new THREE.Mesh(new THREE.SphereGeometry(sz,10,8), enemyMat(col));
+    b.position.y=sz+0.05; b.castShadow=true; g.add(b);
+    for (const x of [-0.22,0.22]) {
+      const e=new THREE.Mesh(new THREE.SphereGeometry(0.09), new THREE.MeshBasicMaterial({color:0xff2244}));
+      e.position.set(x,sz+0.2,sz*0.7); g.add(e);
+    }
+    hp=type==='tank'?10+wave*1.4:type==='fast'?3+wave*0.45:4+Math.floor(wave/2);
+    sp=type==='fast'?6+wave*0.18:type==='tank'?2+wave*0.08:3+wave*0.15;
+  }
+
+  g.position.set(Math.cos(a)*26, 0, Math.sin(a)*26);
+  S.add(g);
+  const e={ o:g, b, hp, maxHp:hp, sp, kb:V(0,0,0), t:Math.random()*5, type, boss:isBoss||null, atkCd:0, dead:false, phase:0 };
+  enemies.push(e);
+  if (isBoss) {
+    boss=e;
+    $('bossbar').style.display='block';
+    $('bossbar').querySelector('.name').textContent=isBoss.name;
+    updateBossBar();
+  }
+  return e;
+}
+function updateBossBar(){
+  if (!boss) return;
+  const cur = Math.max(0, Math.ceil(boss.hp));
+  const max = Math.ceil(boss.maxHp);
+  $('bossbar').querySelector('i').style.width = Math.max(0, boss.hp/boss.maxHp*100)+'%';
+  const num = $('bossbar').querySelector('.hpnum');
+  if (num) num.textContent = cur + ' / ' + max;
+}
+
+const BOSSES = [
+  // Vida alta: a barra desce devagar (cada hit tira % pequeno)
+  { id:'mahito', name:'Mahito', color:0x8b4060, hp:320, sp:4.0, wave:5 },
+  { id:'jogo', name:'Jogo', color:0xff4400, hp:480, sp:3.7, wave:8 },
+  { id:'hanami', name:'Hanami', color:0x2a6a30, hp:650, sp:3.2, wave:11 },
+  { id:'dagon', name:'Dagon', color:0x2060a0, hp:850, sp:3.4, wave:14 },
+  { id:'sukuna_boss', name:'Sukuna', color:0x8b0000, hp:1200, sp:5.0, wave:17 }
+];
+
+function nextWave(){
+  wave++;
+  const bdef = BOSSES.find(b=>b.wave===wave);
+  if (bdef) {
+    spawnEnemy(null, bdef);
+    for (let i=0;i<2;i++) spawnEnemy('normal');
+  } else {
+    const n = Math.min(3+wave*1.8, 14);
+    for (let i=0;i<n;i++) {
+      let t='normal';
+      if (wave>=3 && Math.random()<0.22) t='fast';
+      if (wave>=4 && Math.random()<0.18) t='tank';
+      if (wave>=6 && Math.random()<0.15) t='ranged';
+      if (wave>=7 && Math.random()<0.1) t='dodger';
+      spawnEnemy(t);
+    }
+  }
+  if (wave > save.highWave){ save.highWave=wave; persist(); }
+}
+
+// ---------- INPUT (mobile-first) ----------
+const K = {};
+const M = { x:0, y:0, l:0, r:0 };
+const J = { x:0, y:0, active:false };
+
+addEventListener('keydown', e => {
+  K[e.code]=1;
+  if (e.code==='Space') e.preventDefault();
+  if (e.code==='Escape' && !over){ paused=!paused; $('pause').classList.toggle('show', paused); }
+  if (over && e.code==='KeyR') tryStart();
+});
+addEventListener('keyup', e => K[e.code]=0);
+
+addEventListener('pointermove', e => {
+  if (!IS_TOUCH) {
+    M.x = e.clientX/innerWidth*2-1;
+    M.y = -(e.clientY/innerHeight*2-1);
+  }
+});
+addEventListener('mousedown', e => {
+  if (over||paused) return;
+  if (e.button===0) M.l=1;
+  if (e.button===2) M.r=1;
+});
+addEventListener('mouseup', e => {
+  if (e.button===0) M.l=0;
+  if (e.button===2) M.r=0;
+});
+addEventListener('contextmenu', e => e.preventDefault());
+
+// Joystick - robust touch handling
+const jl = $('jl'), jk = $('jk');
+let joyPtr = null;
+
+function joyMove(clientX, clientY){
+  const r = jl.getBoundingClientRect();
+  const cx = r.left + r.width/2;
+  const cy = r.top + r.height/2;
+  let x = clientX - cx, y = clientY - cy;
+  const max = r.width * 0.38;
+  const len = Math.hypot(x, y);
+  if (len > max) { x *= max/len; y *= max/len; }
+  jk.style.transform = `translate(${x}px,${y}px)`;
+  J.x = x / max;
+  J.y = y / max;
+  J.active = true;
+}
+function joyEnd(){
+  J.x=0; J.y=0; J.active=false;
+  jk.style.transform = '';
+  joyPtr = null;
+}
+
+jl.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  joyPtr = e.pointerId;
+  try { jl.setPointerCapture(e.pointerId); } catch(_){}
+  joyMove(e.clientX, e.clientY);
+}, { passive:false });
+
+jl.addEventListener('pointermove', e => {
+  if (joyPtr !== e.pointerId) return;
+  e.preventDefault();
+  joyMove(e.clientX, e.clientY);
+}, { passive:false });
+
+jl.addEventListener('pointerup', e => {
+  if (joyPtr === e.pointerId) joyEnd();
+});
+jl.addEventListener('pointercancel', e => {
+  if (joyPtr === e.pointerId) joyEnd();
+});
+jl.addEventListener('pointerleave', e => {
+  if (joyPtr === e.pointerId) joyEnd();
+});
+
+// Also support touch events as fallback for older Android
+jl.addEventListener('touchstart', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyMove(t.clientX, t.clientY);
+}, { passive:false });
+jl.addEventListener('touchmove', e => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  joyMove(t.clientX, t.clientY);
+}, { passive:false });
+jl.addEventListener('touchend', e => { e.preventDefault(); joyEnd(); }, { passive:false });
+jl.addEventListener('touchcancel', e => { joyEnd(); }, { passive:false });
+
+// Buttons
+function bindBtn(id, onDown, onUp){
+  const b = $(id);
+  const down = e => {
+    e.preventDefault(); e.stopPropagation();
+    b.classList.add('pressed');
+    onDown();
+  };
+  const up = e => {
+    e.preventDefault();
+    b.classList.remove('pressed');
+    if (onUp) onUp();
+  };
+  b.addEventListener('pointerdown', down, { passive:false });
+  ['pointerup','pointercancel','pointerleave'].forEach(n => b.addEventListener(n, up, { passive:false }));
+  b.addEventListener('touchstart', down, { passive:false });
+  b.addEventListener('touchend', up, { passive:false });
+}
+
+bindBtn('b0', ()=>M.l=1, ()=>M.l=0);
+bindBtn('b1', ()=>M.r=1, ()=>M.r=0);
+bindBtn('b2', ()=>{ K.KeyQ=1; setTimeout(()=>K.KeyQ=0, 160); });
+bindBtn('b3', ()=>{ K.Space=1; setTimeout(()=>K.Space=0, 160); });
+bindBtn('b4', ()=>{ K.KeyE=1; setTimeout(()=>K.KeyE=0, 160); });
+bindBtn('b5', ()=>{ K.KeyF=1; setTimeout(()=>K.KeyF=0, 160); });
+bindBtn('b6', ()=>{ K.ShiftLeft=1; setTimeout(()=>K.ShiftLeft=0, 180); });
+
+// Prevent page scroll/zoom while playing
+document.addEventListener('touchmove', e => {
+  if (!over) e.preventDefault();
+}, { passive:false });
+
+// ---------- Menu ----------
+const mg = $('msg');
+
+function showMenu(){
+  over=true; paused=false; $('pause').classList.remove('show');
+  mg.style.display='flex';
+  const eq = SKINS[save.skinEquipped] || SKINS.skin_humano;
+  mg.innerHTML = `
+    <h1>Arena das Maldições</h1>
+    <p style="opacity:.7;font-size:12px">Inspirado em Jujutsu Kaisen</p>
+    <div class="row" style="margin-top:14px">
+      <button class="bt p" data-a="chars">JOGAR</button>
+      <button class="bt gold" data-a="shop">Loja</button>
+    </div>
+    <div class="row">
+      <button class="bt" style="background:linear-gradient(135deg,#6a1b9a,#ab47bc);color:#fff;box-shadow:0 0 12px #9c27b0" data-a="skins">🎨 Skins / Roleta</button>
+    </div>
+    <div class="row">
+      <button class="bt g" data-a="how">Como Jogar</button>
+    </div>
+    <p style="margin-top:12px;font-size:12px;opacity:.85">
+      🪙 ${save.coins} · Nv.${save.level} · Recorde: Onda ${save.highWave}
+    </p>
+    <p style="font-size:11px;opacity:.7;margin-top:4px">Skin: ${eq.icon} ${eq.name} · ${RARITY[eq.rarity].label}</p>
+    <p style="font-size:11px;opacity:.55;margin-top:4px">Humano normal sem poder · Humano Super 🪙60</p>`;
+}
+
+function showChars(){
+  let html = `<h1>Escolha o Personagem</h1><div class="char-grid">`;
+  for (const id of Object.keys(CHARS)) {
+    const ch = CHARS[id];
+    const unlocked = save.unlocked.includes(id);
+    const sel = selectedChar === id;
+    html += `<div class="char-card ${unlocked?'':'locked'} ${sel?'sel':''}" data-char="${id}">
+      <div class="icon">${ch.icon}</div>
+      <div class="name">${ch.name}</div>
+      <div class="stats">❤${ch.hp} ⚡${ch.en}<br>Vel ${ch.spd.toFixed(1)} · ×${ch.dmg.toFixed(2)}</div>
+      ${unlocked ? (sel ? '<div class="price">✓ Selecionado</div>' : '<div class="price" style="color:#8f8">Desbloqueado</div>') : `<div class="price">🪙 ${ch.price}</div>`}
+    </div>`;
+  }
+  html += `</div>
+    <p style="font-size:12px;opacity:.85;margin:8px 0;max-width:400px">${CHARS[selectedChar].desc}</p>
+    <div class="row">
+      <button class="bt p" data-a="start">Iniciar</button>
+      <button class="bt r" data-a="menu">Voltar</button>
+    </div>`;
+  mg.innerHTML = html;
+}
+
+function showShop(){
+  let html = `<h1>Loja Jujutsu</h1>
+    <p style="font-size:14px;font-weight:700">🪙 ${save.coins} moedas</p>
+    <h2>Personagens</h2>`;
+  let hasLocked = false;
+  for (const id of Object.keys(CHARS)) {
+    const ch = CHARS[id];
+    if (save.unlocked.includes(id)) continue;
+    hasLocked = true;
+    html += `<div class="shop-item">
+      <div class="info">
+        <div class="title">${ch.icon} ${ch.name}</div>
+        <div class="desc">${ch.desc}</div>
+      </div>
+      <button class="bt gold" data-buy="char:${id}" ${save.coins<ch.price?'disabled':''}>🪙 ${ch.price}</button>
+    </div>`;
+  }
+  if (!hasLocked) html += `<p style="opacity:.7;font-size:13px">Todos os personagens desbloqueados!</p>`;
+
+  html += `<h2>Melhorias</h2>`;
+  const u = save.upgrades;
+  const ups = [
+    {k:'hp', name:'Vitalidade', desc:`+8% vida (nv.${u.hp||0})`, cost:40+(u.hp||0)*25},
+    {k:'en', name:'Energia', desc:`+8% energia (nv.${u.en||0})`, cost:40+(u.en||0)*25},
+    {k:'dmg', name:'Potência', desc:`+8% dano (nv.${u.dmg||0})`, cost:50+(u.dmg||0)*30},
+    {k:'spd', name:'Agilidade', desc:`+5% velocidade (nv.${u.spd||0})`, cost:35+(u.spd||0)*22}
+  ];
+  for (const up of ups) {
+    html += `<div class="shop-item">
+      <div class="info"><div class="title">${up.name}</div><div class="desc">${up.desc}</div></div>
+      <button class="bt gold" data-buy="up:${up.k}" ${save.coins<up.cost?'disabled':''}>🪙 ${up.cost}</button>
+    </div>`;
+  }
+  html += `<div class="row" style="margin-top:14px"><button class="bt r" data-a="menu">Voltar</button></div>`;
+  mg.innerHTML = html;
+}
+
+function showHow(){
+  mg.innerHTML = `
+    <h1>Como Jogar</h1>
+    <p><b>Celular:</b> Joystick à esquerda. Botões: 🔵 ataque · 🔴 especial · ⚔️ corte · 💨 dash · 🟣 habilidade · ♾️ domínio · 🛡️ defesa. Paisagem.</p>
+    <p><b>PC:</b> WASD · Mouse · Clique · Q · Espaço · E · F · Shift · Esc</p>
+    <p>Comece como <b>Humano</b> (sem poder). Compre o <b>Humano Super</b> (🪙60) ou feiticeiros. Use a <b>Roleta de Skins</b> para cosméticos e bônus.</p>
+    <p>Chefes: ondas 5, 8, 11, 14 e 17 — vida alta, barra desce devagar.</p>
+    <div class="row"><button class="bt p" data-a="menu">Voltar</button></div>`;
+}
+
+function showSkins(lastResult){
+  const eq = save.skinEquipped;
+  let html = `<h1>🎨 Skins / Roleta</h1>
+    <p style="font-weight:700">🪙 ${save.coins} moedas</p>
+    <p style="font-size:12px;opacity:.8">Equipada: ${(SKINS[eq]||{}).icon||''} ${(SKINS[eq]||{}).name||'—'}</p>`;
+  if (lastResult) {
+    const sk = SKINS[lastResult.id];
+    const dup = lastResult.dup;
+    html += `<div style="margin:10px 0;padding:10px;border-radius:12px;border:2px solid ${RARITY[sk.rarity].color};background:rgba(0,0,0,.35)">
+      <div style="font-size:28px">${sk.icon}</div>
+      <div style="font-weight:800;color:${RARITY[sk.rarity].color}">${RARITY[sk.rarity].label}</div>
+      <div style="font-weight:700">${sk.name}</div>
+      <div style="font-size:11px;opacity:.85">${sk.desc}</div>
+      ${dup ? '<div style="color:#ffd700;font-size:12px;margin-top:4px">Duplicata → +40 🪙</div>' : '<div style="color:#8f8;font-size:12px;margin-top:4px">Nova skin!</div>'}
+    </div>`;
+  }
+  html += `<h2>Roleta Normal</h2>
+    <p style="font-size:11px;opacity:.75">Todas as raridades. Lendário é raríssimo.</p>
+    <div class="row">
+      <button class="bt gold" data-spin="1" ${save.coins<300?'disabled':''}>1 Giro · 🪙300</button>
+      <button class="bt gold" data-spin="10" ${save.coins<900?'disabled':''}>10 Giros · 🪙900</button>
+    </div>
+    <p style="font-size:10px;opacity:.6">10 giros = desconto (3× o preço de 1, em vez de 10×)</p>
+    <h2>Roleta Premium</h2>
+    <p style="font-size:11px;opacity:.75">Só Épico / Mítico / Lendário. Cara, mas recompensadora.</p>
+    <div class="row">
+      <button class="bt" style="background:linear-gradient(135deg,#6a1b9a,#e040fb);color:#fff" data-spin="premium" ${save.coins<700?'disabled':''}>1 Giro Premium · 🪙700</button>
+      <button class="bt" style="background:linear-gradient(135deg,#4a148c,#e040fb);color:#fff" data-spin="premium10" ${save.coins<1400?'disabled':''}>10 Giros Premium · 🪙1400</button>
+    </div>
+    <p style="font-size:10px;opacity:.6">10 giros premium = dobro de 700 (desconto vs 10×700)</p>
+    <h2>Suas Skins</h2>
+    <div class="char-grid">`;
+  for (const id of Object.keys(SKINS)) {
+    const sk = SKINS[id];
+    const owned = save.skinsOwned.includes(id);
+    const equipped = eq === id;
+    const rar = RARITY[sk.rarity];
+    html += `<div class="char-card ${owned?'':'locked'} ${equipped?'sel':''}" data-skin="${id}" style="border-color:${owned?rar.color:'#333'}">
+      <div class="icon">${sk.icon}</div>
+      <div class="name">${sk.name}</div>
+      <div class="stats" style="color:${rar.color};font-weight:700">${rar.label}</div>
+      <div class="stats" style="font-size:9px">${sk.desc}</div>
+      ${owned ? (equipped ? '<div class="price">✓ Equipada</div>' : '<div class="price" style="color:#8f8">Equipar</div>') : '<div class="price">🔒</div>'}
+    </div>`;
+  }
+  html += `</div><div class="row" style="margin-top:12px"><button class="bt r" data-a="menu">Voltar</button></div>`;
+  mg.innerHTML = html;
+}
+
+function doSpin(mode){
+  let cost = 0, count = 1, premium = false;
+  if (mode === '1') { cost = 300; count = 1; }
+  else if (mode === '10') { cost = 900; count = 10; }
+  else if (mode === 'premium') { cost = 700; count = 1; premium = true; }
+  else if (mode === 'premium10') { cost = 1400; count = 10; premium = true; }
+  else return;
+  if (save.coins < cost) return;
+  save.coins -= cost;
+  let last = null;
+  for (let i = 0; i < count; i++) {
+    const id = premium ? rollPremiumSkin() : rollSkin();
+    const dup = save.skinsOwned.includes(id);
+    if (dup) save.coins += 40; // refund parcial em duplicata
+    else save.skinsOwned.push(id);
+    last = { id, dup };
+  }
+  persist();
+  showSkins(last);
+}
+
+mg.addEventListener('click', e => {
+  const a = e.target.dataset.a;
+  const chEl = e.target.closest('[data-char]');
+  const skinEl = e.target.closest('[data-skin]');
+  const buy = e.target.dataset.buy;
+  const spin = e.target.dataset.spin;
+
+  if (a==='chars') showChars();
+  else if (a==='shop') showShop();
+  else if (a==='skins') showSkins();
+  else if (a==='how') showHow();
+  else if (a==='menu') showMenu();
+  else if (a==='start' || a==='play') tryStart();
+  else if (a==='resume'){ paused=false; $('pause').classList.remove('show'); }
+  else if (a==='quit'){ end(true); showMenu(); }
+  else if (spin) doSpin(spin);
+  else if (skinEl) {
+    const id = skinEl.dataset.skin;
+    if (save.skinsOwned.includes(id)) {
+      save.skinEquipped = id;
+      persist();
+      showSkins();
+    }
+  }
+  else if (chEl) {
+    const id = chEl.dataset.char;
+    if (save.unlocked.includes(id)) {
+      selectedChar = id;
+      showChars();
+    } else {
+      const price = CHARS[id].price;
+      if (save.coins >= price) {
+        save.coins -= price;
+        save.unlocked.push(id);
+        selectedChar = id;
+        persist();
+        showChars();
+      }
+    }
+  } else if (buy) {
+    const [typ, key] = buy.split(':');
+    if (typ==='char') {
+      const price = CHARS[key].price;
+      if (save.coins >= price && !save.unlocked.includes(key)) {
+        save.coins -= price;
+        save.unlocked.push(key);
+        persist();
+        showShop();
+      }
+    } else if (typ==='up') {
+      const u = save.upgrades;
+      const cost = key==='dmg' ? 50+(u.dmg||0)*30 : key==='spd' ? 35+(u.spd||0)*22 : 40+(u[key]||0)*25;
+      if (save.coins >= cost) {
+        save.coins -= cost;
+        u[key] = (u[key]||0) + 1;
+        persist();
+        showShop();
+      }
+    }
+  }
+});
+
+$('pause').addEventListener('click', e => {
+  const a = e.target.dataset.a;
+  const q = e.target.dataset.q;
+  if (a==='resume'){ paused=false; $('pause').classList.remove('show'); }
+  else if (a==='quit'){ end(true); showMenu(); }
+  else if (q) {
+    quality = q; save.quality = q; persist();
+    applyQuality();
+  }
+});
+
+// ---------- Start / End ----------
+function applyCharStats(){
+  currentChar = CHARS[selectedChar] || CHARS.humano;
+  // visual da skin equipada (cores) quando não for feiticeiro "canônico" visual
+  const sk = SKINS[save.skinEquipped] || SKINS.skin_humano;
+  const visual = Object.assign({}, currentChar);
+  // skins lendárias/míticas trocam visual sempre; outras só no humano
+  if (sk.rarity === 'lendario' || sk.rarity === 'mitico' || currentChar.id === 'humano' || currentChar.id === 'humano_super') {
+    if (sk.color != null) visual.color = sk.color;
+    if (sk.hair != null) visual.hair = sk.hair;
+    if (sk.skin != null) visual.skin = sk.skin;
+  }
+  buildPlayer(visual);
+  const bonus = getSkinBonus();
+  const uh = 1 + (save.upgrades.hp||0)*0.08 + (bonus.hp||0)/100;
+  const ue = 1 + (save.upgrades.en||0)*0.08 + (bonus.en||0)/100;
+  st.maxHp = Math.round(currentChar.hp * uh);
+  st.maxEn = Math.round(currentChar.en * ue);
+  st.hp = st.maxHp; st.en = st.maxEn;
+  // spd/dmg bonuses aplicados em runtime via getSkinBonus
+}
+function tryStart(){
+  if (!save.unlocked.includes(selectedChar)) selectedChar = 'humano';
+  start();
+}
+function start(){
+  if (cs){ if(cs.a)S.remove(cs.a); if(cs.b)S.remove(cs.b); if(cs.v)S.remove(cs.v); }
+  cs=null; cdV=0;
+  if (dom) endDomain();
+  cdD=0;
+  voids.forEach(v=>S.remove(v.o)); voids=[];
+  summons.forEach(s=>S.remove(s.o)); summons=[];
+  enemies.forEach(e=>S.remove(e.o)); enemies=[];
+  projs.forEach(p=>S.remove(p.o)); projs=[];
+  boss=null; $('bossbar').style.display='none';
+  applyCharStats();
+  Object.assign(st, { inv:0, dash:0, block:0, cd:[0,0,0], combo:0, comboT:0 });
+  P.position.set(0,0,0);
+  wave=0; score=0; coinsThisRun=0; over=false; paused=false;
+  mg.style.display='none';
+  nextWave();
+}
+function end(silent){
+  over=true;
+  if (score > save.highScore){ save.highScore=score; persist(); }
+  if (silent) return;
+  mg.style.display='flex';
+  mg.innerHTML = `
+    <h1>Você caiu</h1>
+    <p>Onda ${wave} · ${score} pontos</p>
+    <p>🪙 +${coinsThisRun} nesta run</p>
+    <p style="font-size:12px;opacity:.75">Total: 🪙 ${save.coins} · Nv.${save.level}</p>
+    <div class="row">
+      <button class="bt p" data-a="start">De novo</button>
+      <button class="bt gold" data-a="shop">Loja</button>
+      <button class="bt r" data-a="menu">Menu</button>
+    </div>`;
+}
+
+// ---------- Update ----------
+const ray = new THREE.Raycaster();
+const plane = new THREE.Plane(V(0,1,0), 0);
+const hitp = V(0,0,0);
+const mv = V(0,0,0);
+
+function update(dt){
+  // Aim
+  if (IS_TOUCH) {
+    let best=null, bd=18;
+    for (const e of enemies) {
+      const d=e.o.position.distanceTo(P.position);
+      if (d<bd){ bd=d; best=e; }
+    }
+    if (best) aim.copy(best.o.position).sub(P.position).setY(0).normalize();
+    else if (J.active && (Math.abs(J.x)>0.1||Math.abs(J.y)>0.1)) aim.set(J.x, 0, J.y).normalize();
+  } else {
+    ray.setFromCamera(M, C);
+    if (ray.ray.intersectPlane(plane, hitp)) {
+      aim.copy(hitp).sub(P.position).setY(0);
+      if (aim.length()>0.1) aim.normalize();
+    }
+  }
+  P.rotation.y = Math.atan2(aim.x, aim.z);
+
+  // Move - joystick + keyboard
+  mv.set(
+    (K.KeyD?1:0) - (K.KeyA?1:0) + (J.x||0),
+    0,
+    (K.KeyS?1:0) - (K.KeyW?1:0) + (J.y||0)
+  );
+  if (mv.lengthSq() > 1) mv.normalize();
+
+  const bonus = getSkinBonus();
+  const spdUp = 1 + (save.upgrades.spd||0)*0.05 + (bonus.spd||0)/100;
+  const baseSpd = currentChar.spd * spdUp;
+
+  if (K.Space && st.cd[2]<=0 && st.en>=10) {
+    st.dash=0.15; st.inv=0.3; st.cd[2]=0.7; st.en-=10;
+    burst(P.position.clone().setY(1), 0x4fc3ff, 8, 4, 0.55);
+    K.Space=0;
+    P.dd = mv.lengthSq() ? mv.clone() : aim.clone();
+  }
+  if ((K.ShiftLeft||K.ShiftRight) && st.en>0) {
+    st.block=0.12; st.en-=15*dt;
+  } else st.block = Math.max(0, st.block-dt);
+
+  const sp = st.dash>0 ? 20 : baseSpd * (st.block>0 ? 0.4 : 1);
+  const dv = st.dash>0 ? P.dd : mv;
+  P.position.addScaledVector(dv, sp*dt);
+  if (P.position.length()>27) P.position.setLength(27);
+
+  cdV-=dt; cdD-=dt;
+  st.dash-=dt; st.inv-=dt; st.block-=dt;
+  st.cd = st.cd.map(c=>c-dt);
+  st.en = Math.min(st.maxEn, st.en + 10*dt);
+  if (st.comboT>0){ st.comboT-=dt; if(st.comboT<=0) st.combo=0; }
+
+  if (M.l && st.cd[0]<=0 && st.en>=4){ fire(0); st.cd[0]=0.2; st.en-=4; }
+  // Humano normal: só ataque básico (sem explosão / habilidade / domínio)
+  if (!currentChar.noSkill) {
+    if (M.r && st.cd[1]<=0 && st.en>=24){ fire(1); st.cd[1]=0.7; st.en-=24; shake=0.2; }
+    if (K.KeyQ && st.cd[1]<=0 && st.en>=14){ slash(); st.cd[1]=0.42; st.en-=14; K.KeyQ=0; }
+    if (K.KeyE && cdV<=0 && st.en>=15){ K.KeyE=0; st.en-=15; startSkill(); }
+  } else {
+    // soco fraco no lugar do corte
+    if (K.KeyQ && st.cd[1]<=0){ slash(); st.cd[1]=0.55; K.KeyQ=0; }
+  }
+  if (K.KeyF && cdD<=0 && !dom && !currentChar.noDomain){ K.KeyF=0; startDomain(); }
+
+  // Projectiles
+  for (let i=projs.length-1;i>=0;i--){
+    const p=projs[i];
+    p.o.position.addScaledVector(p.v, dt); p.life-=dt;
+    if (quality!=='low') {
+      const s=glow(p.col, p.type?1.2:0.8); s.position.copy(p.o.position);
+      addFx(s, s.material, 0.18, null, -1);
+    }
+    let boom = p.life<=0 || p.o.position.length()>29;
+    if (!p.enemy) {
+      for (const e of enemies) {
+        if (e.o.position.distanceTo(p.o.position.clone().setY(0))<1.3) {
+          boom=true;
+          if (!p.type) hitEnemy(e, 1, p.o.position, 3.5);
+          break;
+        }
+      }
+    } else {
+      if (p.o.position.distanceTo(P.position.clone().setY(0))<1.15) {
+        if (st.inv<=0) {
+          let dmg = p.type?10:6;
+          if (st.block>0) dmg*=0.3;
+          st.hp-=dmg; st.inv=0.5; flash('#ff0033',0.3); shake=0.3;
+          if (st.hp<=0) end();
+        }
+        boom=true;
+      }
+    }
+    if (boom) {
+      if (p.type && !p.enemy) explode(p.o.position.clone(), 1);
+      else if (!p.enemy) burst(p.o.position, p.col, 5, 4, 0.4);
+      S.remove(p.o); projs.splice(i,1);
+    }
+  }
+
+  // Voids
+  for (let i=voids.length-1;i>=0;i--){
+    const v=voids[i];
+    v.o.position.addScaledVector(v.v, dt); v.life-=dt;
+    v.o.rotation.y += dt*5;
+    for (const e of enemies.slice()) {
+      const rad = v.nue ? 2 : 3.5;
+      if (e.o.position.distanceTo(v.o.position.clone().setY(0))<rad) {
+        hitEnemy(e, v.nue?3.5:10, v.o.position, v.nue?6:0);
+      }
+    }
+    if (v.life<=0 || v.o.position.length()>30) {
+      ring(v.o.position, 0xb44cff, 7, 0.35);
+      burst(v.o.position, 0x9d2cff, 10, 7, 0.8);
+      S.remove(v.o); voids.splice(i,1);
+    }
+  }
+
+  // Summons
+  for (let i=summons.length-1;i>=0;i--){
+    const s=summons[i]; s.life-=dt;
+    if (enemies.length) {
+      let nearest=enemies[0], nd=1e9;
+      for (const e of enemies) {
+        const d=e.o.position.distanceTo(s.o.position);
+        if (d<nd){ nd=d; nearest=e; }
+      }
+      const dir=nearest.o.position.clone().sub(s.o.position).setY(0).normalize();
+      s.o.position.addScaledVector(dir, s.sp*dt);
+      if (nd<1.6) hitEnemy(nearest, s.dmg*dt*2.5, s.o.position, 1.5);
+    }
+    if (s.life<=0){ S.remove(s.o); summons.splice(i,1); }
+  }
+
+  // Enemies AI
+  for (const e of enemies) {
+    e.t+=dt;
+    const d=P.position.clone().sub(e.o.position).setY(0);
+    const l=d.length();
+    e.atkCd-=dt;
+
+    if (e.boss) {
+      const hpPct=e.hp/e.maxHp;
+      if (hpPct<0.5 && e.phase===0){ e.phase=1; e.sp*=1.2; flash('#ff0000',0.35); }
+      if (hpPct<0.25 && e.phase===1){ e.phase=2; e.sp*=1.1; }
+      if (e.atkCd<=0 && l<16) {
+        e.atkCd = e.phase>=1 ? 1.5 : 2.1;
+        if (e.boss.id==='jogo' || e.boss.id==='sukuna_boss') {
+          const s=new THREE.Group();
+          s.add(new THREE.Mesh(new THREE.SphereGeometry(0.4), new THREE.MeshBasicMaterial({color:0xff4400})));
+          s.add(glow(0xff2200, 2.2));
+          s.position.copy(e.o.position).setY(1.4);
+          S.add(s);
+          const dir=P.position.clone().sub(e.o.position).setY(0).normalize();
+          projs.push({ o:s, v:dir.multiplyScalar(12), type:1, life:2, col:0xff4400, enemy:true });
+        } else if (e.boss.id==='mahito' && l>4) {
+          e.o.position.addScaledVector(d.normalize(), 3.5);
+          burst(e.o.position.clone().setY(1), 0xcc44aa, 8, 4, 0.5);
+        } else {
+          ring(e.o.position, 0xff4400, 8, 0.35);
+          if (l<6.5 && st.inv<=0 && st.block<=0) {
+            st.hp-=12; st.inv=0.65; flash('#ff0033',0.4); shake=0.4;
+            if (st.hp<=0) end();
+          } else if (l<6.5 && st.block>0){ st.en-=8; burst(P.position.clone().setY(1),0xaaaaff,5,3,0.3); }
+        }
+      }
+      updateBossBar();
+    }
+
+    let moveDir = d.clone().normalize();
+    if (e.type==='dodger' && l<5.5) moveDir = V(-d.z,0,d.x).normalize();
+    if (e.type==='ranged' && l<9) moveDir.multiplyScalar(-1);
+
+    const frozen = frz && !e.boss;
+    e.o.position.addScaledVector(moveDir, e.sp*dt*(frozen?0:1)).addScaledVector(e.kb, dt);
+    e.kb.multiplyScalar(Math.max(0,1-5*dt));
+    if (e.o.position.length()>28) e.o.position.setLength(28);
+    e.o.rotation.y = Math.atan2(d.x, d.z);
+    if (e.b) {
+      e.b.position.y = (e.boss?1.7:0.95) + Math.sin(e.t*4)*0.1;
+      if (e.b.material.emissiveIntensity!==undefined)
+        e.b.material.emissiveIntensity = Math.max(0.28, e.b.material.emissiveIntensity-4.5*dt);
+    }
+
+    if (l < (e.boss?2.2:1.35) && st.inv<=0 && !frozen) {
+      let dmg = e.boss?14 : e.type==='tank'?10:7;
+      if (st.block>0){ dmg*=0.25; st.en-=6; burst(P.position.clone().setY(1),0xaaaaff,4,2.5,0.3); }
+      st.hp-=dmg; st.inv=e.boss?0.9:0.6;
+      flash('#ff0033',0.35); shake=0.35;
+      burst(P.position.clone().setY(1.1),0xff3355,6,4,0.4);
+      if (st.hp<=0) end();
+    }
+
+    if (e.type==='ranged' && e.atkCd<=0 && l<13 && l>3.5) {
+      e.atkCd=2.3;
+      const s=new THREE.Group();
+      s.add(new THREE.Mesh(new THREE.SphereGeometry(0.25), new THREE.MeshBasicMaterial({color:0xaa44ff})));
+      s.add(glow(0x8844ff,1.5));
+      s.position.copy(e.o.position).setY(1);
+      S.add(s);
+      const dir=P.position.clone().sub(e.o.position).setY(0).normalize();
+      projs.push({ o:s, v:dir.multiplyScalar(10), type:0, life:2, col:0xaa44ff, enemy:true });
+    }
+  }
+
+  if (!over && !enemies.length && !boss) nextWave();
+
+  // HUD
+  $('hp').firstChild.style.width = Math.max(st.hp/st.maxHp*100,0)+'%';
+  $('en').firstChild.style.width = (st.en/st.maxEn*100)+'%';
+  $('xp').firstChild.style.width = (save.xp/xpForLevel(save.level)*100)+'%';
+  $('lvl').textContent = `Nv.${save.level} · 🪙${save.coins}`;
+  $('st').textContent = `Onda ${wave} · ${score} pts` + (st.combo>1?` · x${st.combo}`:'');
+  $('b4').style.opacity = (cdV>0 || currentChar.noSkill) ? 0.35 : 1;
+  $('b5').style.opacity = (cdD>0 || dom || currentChar.noDomain) ? 0.35 : 1;
+}
+
+function cam(dt){
+  if (dom && dom.type==='gojo' && dom.ph===0) {
+    C.position.copy(P.position).addScaledVector(aim,2).setY(1.9);
+    C.lookAt(P.position.x, 1.6, P.position.z);
+    return;
+  }
+  const t=P.position;
+  const lag = IS_TOUCH ? 7 : 5.5;
+  C.position.x += (t.x - C.position.x) * Math.min(1, lag*dt);
+  C.position.z += (t.z + (IS_TOUCH?11:12.5) - C.position.z) * Math.min(1, lag*dt);
+  C.position.y = IS_TOUCH ? 13 : 14.5;
+  C.position.x += (Math.random()-0.5)*shake;
+  C.position.y += (Math.random()-0.5)*shake;
+  shake *= Math.max(0, 1-7*dt);
+  C.lookAt(C.position.x, 0, C.position.z - (IS_TOUCH?11:12.5));
+  fl *= Math.max(0, 1-5*dt);
+  const f=$('fl'); f.style.background=flc; f.style.opacity=fl;
+  ambPulse.intensity = 0.22 + Math.sin(performance.now()*0.002)*0.06;
+}
+
+// Loop
+let last = performance.now();
+(function loop(t){
+  requestAnimationFrame(loop);
+  const dt = Math.min((t-last)/1000, 0.05);
+  last = t;
+  if (!over && !paused) {
+    if (cs) csUpdate(dt);
+    else if (dom && dom.ph<2) domUpdate(dt);
+    else {
+      update(dt);
+      if (dom) domTick(dt);
+    }
+  }
+  fxUpdate(dt);
+  cam(dt);
+  R.render(S, C);
+})(last);
+
+showMenu();
+</script>
+</body>
+</html>
